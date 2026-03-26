@@ -1,0 +1,144 @@
+<dataTemplate dataSourceRef="LOCALDB" name="FCBRT021" defaultPackage="fms_everest_reps_pkg">
+	<properties>
+		<property name="xml_tag_case" value="upper"/>
+	</properties>
+	
+	<parameters>
+		<parameter name="UP_DATE_FROM" dataType="character"/>
+		<parameter name="UP_DATE_TO" dataType="character"/>
+		<parameter name="UP_SYS_CODE" dataType="number"/>   
+		<parameter name="UP_BRH_CODE" dataType="number"/> 
+		<parameter name="UP_ORG_CODE" dataType="number"/> 
+	</parameters>
+
+	<lexicals></lexicals>
+	
+	<dataQuery>
+
+		<sqlStatement name="Q_1">
+
+		SELECT 
+            DISTINCT RCT_NO,
+            TO_CHAR (RCT_DATE, 'DD/MM/YYYY') RCT_DATE,
+            TO_CHAR (RCT_DOC_DATE, 'DD/MM/YYYY') RCT_DOC_DATE, 
+            RCT_CAPTURE_DATE,
+            RCT_AMOUNT * RCT_CURRATE AS RCT_AMOUNT,
+            RCD_INC_COMM,
+            RCT_PAYMT_MODE,
+            RCT_PAID_BY,
+            (SELECT BCT_NAME
+          FROM FMS_bnk_accts
+         WHERE bct_code = rct_bct_code)
+          BCT_NAME,
+            NVL (RCT_RECEIVED_FROM, FMS_RCTS_PKG.getCustomerName(RCT_NO)) RCT_RECEIVED_FROM,
+            RCT_DESC,
+            RCT_BRH_RCT_CODE,
+            RCT_MANUAL_REF,
+            FMS_GEN_PKG.GET_USERNAME (RCT_CAPTURED_BY) RCT_CAPTURED_BY,
+            FMS_GEN_PKG.BRH_NAME(RCT_BRH_CODE) BRN_NAME,
+            fms_rcts_pkg.rcd_ref_no (RCT_NO) RCD_REF_NO,
+            RCT_AUTH_STATUS,
+            TO_CHAR (RCT_EXCEPTION_AUTH_DT, 'DD/MM/YYYY') RCT_EXCEPTION_AUTH_DT,
+            RCT_REMARKS,
+            BBR_BRANCH_NAME,
+            BNK_BANK_NAME,
+            BCT_NO,
+            fms_rcts_pkg.getlmsproductname(rct_no) PRODUCT
+        FROM FMS_RECEIPTS, FMS_RCPT_DTLS, FMS_BNK_ACCTS, TQC_BANKS, TQC_BANK_BRANCHES
+        WHERE 
+            ( 
+                ( TO_DATE (RCT_EXCEPTION_AUTH_DT, 'DD/MM/RRRR') BETWEEN TO_DATE (:UP_DATE_FROM, 'DD/MM/RRRR') AND TO_DATE (:UP_DATE_TO, 'DD/MM/RRRR')) OR
+                ( TO_DATE (:UP_DATE_FROM,'DD/MM/RRRR') IS NULL AND TO_DATE (:UP_DATE_TO,'DD/MM/RRRR') IS NULL ) 
+            )
+            --TRUNC(RCT_CAPTURE_DATE)  BETWEEN  TO_DATE(NVL(:UP_DATE_FROM,RCT_CAPTURE_DATE),'DD/MM/RRRR')AND TO_DATE(NVL(:UP_DATE_TO,RCT_CAPTURE_DATE),'DD/MM/RRRR')
+            AND (RCT_APP = :UP_SYS_CODE OR :UP_SYS_CODE IS NULL)
+            AND FMS_GEN_PKG.GET_ORG(RCT_BRH_CODE) = :UP_ORG_CODE
+            AND (RCT_BRH_CODE =:UP_BRH_CODE OR :UP_BRH_CODE IS NULL)
+            AND RCT_NO = RCD_RCT_NO
+            AND RCT_BCT_CODE = BCT_CODE(+)
+            AND BCT_BBR_CODE = BBR_CODE(+)
+            AND BBR_BNK_CODE = BNK_CODE(+)
+            AND RCT_CANCELLED = 'N'
+            AND RCD_DRCR = 'C'
+            AND RCT_AUTH_STATUS IN ('AUTHORIZED', 'REJECTED')
+            
+            UNION
+            
+            SELECT 
+                DISTINCT RCT_NO,
+                TO_CHAR (RCT_DATE, 'DD/MM/YYYY') RCT_DATE,
+                TO_CHAR (RCT_DOC_DATE, 'DD/MM/YYYY') RCT_DOC_DATE, 
+                RCT_CAPTURE_DATE,
+                RCT_AMOUNT * RCT_CURRATE AS RCT_AMOUNT,
+                RCD_INC_COMM,
+                RCT_PAYMT_MODE,
+                RCT_PAID_BY,
+                (SELECT BCT_NAME
+          FROM FMS_bnk_accts
+         WHERE bct_code = rct_bct_code)
+          BCT_NAME,
+                NVL (RCT_RECEIVED_FROM, FMS_RCTS_PKG.getCustomerName(RCT_NO)) RCT_RECEIVED_FROM,
+                RCT_DESC,
+                RCT_BRH_RCT_CODE,
+                RCT_MANUAL_REF,
+                FMS_GEN_PKG.GET_USERNAME (RCT_CAPTURED_BY) RCT_CAPTURED_BY,
+                FMS_GEN_PKG.BRH_NAME (RCT_BRH_CODE) BRN_NAME,
+                fms_rcts_pkg.rcd_ref_no (RCT_NO) RCD_REF_NO,
+                DECODE (RCT_AUTH_STATUS,'NEW', 'CAPTURED IN FINANCE') RCT_AUTH_STATUS,
+                TO_CHAR (RCT_EXCEPTION_AUTH_DT, 'DD/MM/YYYY') RCT_EXCEPTION_AUTH_DT,
+                RCT_REMARKS,
+                BBR_BRANCH_NAME,
+                BNK_BANK_NAME,
+                BCT_NO,
+                fms_rcts_pkg.getlmsproductname(rct_no) PRODUCT
+            FROM FMS_RECEIPTS, FMS_RCPT_DTLS, FMS_BNK_ACCTS, TQC_BANKS, TQC_BANK_BRANCHES
+            WHERE ( 
+                (TO_DATE (RCT_CAPTURE_DATE, 'DD/MM/RRRR') BETWEEN TO_DATE (:UP_DATE_FROM, 'DD/MM/RRRR') AND TO_DATE (:UP_DATE_TO, 'DD/MM/RRRR')) OR
+                (TO_DATE (:UP_DATE_FROM, 'DD/MM/RRRR') IS NULL AND TO_DATE (:UP_DATE_TO, 'DD/MM/RRRR') IS NULL )
+            ) 
+            --TRUNC(RCT_CAPTURE_DATE)  BETWEEN  TO_DATE(NVL(:UP_DATE_FROM,RCT_CAPTURE_DATE),'DD/MM/RRRR')AND TO_DATE(NVL(:UP_DATE_TO,RCT_CAPTURE_DATE),'DD/MM/RRRR')
+            AND (RCT_APP = :UP_SYS_CODE OR :UP_SYS_CODE IS NULL)
+            AND FMS_GEN_PKG.GET_ORG(RCT_BRH_CODE) = :UP_ORG_CODE
+            AND (RCT_BRH_CODE =:UP_BRH_CODE OR :UP_BRH_CODE IS NULL)
+            AND RCT_NO = RCD_RCT_NO
+            AND RCT_BCT_CODE = BCT_CODE(+)
+            AND BCT_BBR_CODE = BBR_CODE(+)
+            AND BBR_BNK_CODE = BNK_CODE(+)
+            AND RCT_CANCELLED = 'N'
+            AND RCD_DRCR = 'C'
+            AND RCT_RAISE_EXCEPTION = 'N'
+            ORDER BY BRN_NAME, RCT_NO 
+
+		</sqlStatement>
+	</dataQuery>
+	<dataStructure>
+		<group name="G_BRANCH_NAME" dataType="varchar2" source="Q_1">
+			<element name="BRN_NAME" dataType="varchar2" value="BRN_NAME"/>
+			<group name="G_ACCOUNT_NAME" dataType="varchar2" source="Q_1">
+				<element name="RCT_DATE" dataType="date" value="RCT_DATE"/>
+				<element name="RCT_DOC_DATE" dataType="date" value="RCT_DOC_DATE"/>
+				<element name="RCT_CAPTURE_DATE" dataType="date" value="RCT_CAPTURE_DATE"/>
+				<element name="RCT_AMOUNT" dataType="number" value="RCT_AMOUNT"/>
+				<element name="RCD_INC_COMM" dataType="varchar2" value="RCD_INC_COMM"/>
+				<element name="RCT_PAYMT_MODE" dataType="varchar2" value="RCT_PAYMT_MODE"/>
+				<element name="RCT_PAID_BY" dataType="varchar2" value="RCT_PAID_BY"/>
+				<element name="RCT_RECEIVED_FROM" dataType="varchar2" value="RCT_RECEIVED_FROM"/>
+				<element name="RCT_DESC" dataType="varchar2" value="RCT_DESC"/>
+				<element name="RCT_BRH_RCT_CODE" dataType="varchar2" value="RCT_BRH_RCT_CODE"/>
+				<element name="RCT_MANUAL_REF" dataType="varchar2" value="RCT_MANUAL_REF"/>
+				<element name="RCT_CAPYURED_BY" dataType="varchar2" value="RCT_CAPTURED_BY"/>
+				<element name="RCD_REF_NO" dataType="varchar2" value="RCD_REF_NO"/>
+				<element name="RCT_AUTH_STATUS" dataType="varchar2" value="RCT_AUTH_STATUS"/>
+				<element name="RCT_EXCEPTION_AUTH_DT" dataType="date" value="RCT_EXCEPTION_AUTH_DT"/>
+				<element name="RCT_REMARKS" dataType="varchar2" value="RCT_REMARKS"/>
+				<element name="BBR_BRANCH_NAME" dataType="varchar2" value="BBR_BRANCH_NAME"/>
+				<element name="BNK_BANK_NAME" dataType="varchar2" value="BNK_BANK_NAME"/>
+				<element name="BCT_NAME" dataType="varchar2" value="BCT_NAME"/>
+                <element name="BCT_NO" dataType="varchar2" value="BCT_NO"/>
+				<element name="PRODUCT" dataType="varchar2" value="PRODUCT"/>
+			</group>
+			<element name="SumRCT_AMOUNTPerBRANCH" function="sum" dataType="number" value="G_ACCOUNT_NAME.RCT_AMOUNT"/>
+		</group>
+		<element name="SumRCT_AMOUNTPerReport" function="sum" dataType="number" value="G_BRANCH_NAME.SumRCT_AMOUNTPerBRANCH"/>
+	</dataStructure>
+</dataTemplate>

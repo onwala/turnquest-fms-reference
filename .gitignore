@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Binary deployment artifacts (too large / not useful as source)
+*.war
+*.rar
+*.zip
+*.class
+*.ear
+
+# IDE
+.idea/
+*.iml
+.vscode/
