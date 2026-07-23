@@ -1,4 +1,4 @@
-# TurnQuest FMS — Reference Repository
+FMS — Reference Repository
 
 **Product:** TurnQuest Financial Management System (FMS)
 **Suite:** TurnQuest Everest Insurance Suite
